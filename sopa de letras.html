@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Sopa de letras - Fronteras, Poder y Guerra: El Desafío</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --bg:#f4f7fb;
+  --card:#ffffff;
+  --text:#1f2937;
+  --muted:#6b7280;
+}
+
+body{
+  margin:0;
+  font-family:system-ui;
+  background:var(--bg);
+  color:var(--text);
+}
+
+.container{
+  max-width:1400px;
+  margin:auto;
+  padding:15px;
+}
+
+.header{text-align:center;}
+
+/* 🔥 SOLO ESTO SE MODIFICÓ */
+.header h1{
+  font-size:36px;
+  font-weight:800;
+  letter-spacing:1px;
+  background: linear-gradient(90deg, #3b82f6, #6366f1);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* 🔥 SOLO ESTO SE MODIFICÓ */
+.header h2{
+  margin:5px 0;
+  color:#9ca3af;
+  font-weight:500;
+  letter-spacing:0.5px;
+}
+
+.topbar{
+  display:flex;
+  justify-content:center;
+  gap:15px;
+  margin:15px;
+  flex-wrap:wrap;
+}
+
+.badge{
+  background:var(--card);
+  padding:8px 15px;
+  border-radius:12px;
+}
+
+button{
+  background:#111827;
+  color:white;
+  border:none;
+  padding:8px 15px;
+  border-radius:10px;
+  cursor:pointer;
+}
+
+/* layout */
+.board{
+  display:grid;
+  grid-template-columns: auto 420px;
+  gap:25px;
+  justify-content:center;
+}
+
+/* tablero */
+.card{
+  background:var(--card);
+  border-radius:15px;
+  padding:15px;
+  display:flex;
+  justify-content:flex-start;
+}
+
+#grid{
+  display:grid;
+  grid-template-columns: repeat(25,28px);
+  gap:3px;
+}
+
+.cell{
+  width:28px;height:28px;
+  border:1px solid #ccc;
+  text-align:center;
+  line-height:28px;
+  font-weight:bold;
+  user-select:none;
+  transition:0.2s;
+}
+
+.selected{background:#3b82f6;color:white;}
+
+/* lista */
+.words{
+  max-height:650px;
+  overflow:auto;
+  display:flex;
+  justify-content:center;
+}
+
+.words ol{
+  display:grid;
+  grid-template-columns: repeat(2, max-content);
+  gap:8px 35px;
+  padding-left:20px;
+  justify-content:center;
+}
+
+.words li{
+  white-space:nowrap;
+  padding:4px 8px;
+  border-radius:8px;
+  transition: all 0.25s ease;
+}
+
+.words li:hover{
+  background:rgba(59,130,246,0.12);
+  transform:scale(1.05);
+}
+
+.foundWord{
+  text-decoration:line-through;
+  opacity:0.6;
+  transform:scale(0.95);
+}
+
+/* animación */
+.cele{
+  position:fixed;
+  font-size:28px;
+  animation:floatUp 1s forwards;
+}
+@keyframes floatUp{
+  to{transform:translateY(-80px);opacity:0;}
+}
+
+#winScreen{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.8);
+  color:white;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+<h1>Sopa de letras</h1>
+<h2>Fronteras, Poder y Guerra: El Desafío</h2>
+</div>
+
+<div class="topbar">
+<div class="badge">Tiempo: <span id="time">0</span>s</div>
+<div class="badge">Puntaje: <span id="score">0</span></div>
+<button onclick="location.reload()">Reiniciar</button>
+</div>
+
+<div class="board">
+
+<div class="card">
+<div id="grid"></div>
+</div>
+
+<div class="card words">
+<ol id="wordsList"></ol>
+</div>
+
+</div>
+</div>
+
+<div id="winScreen">
+<h2>¡Ganaste!</h2>
+<p>Tiempo: <span id="finalTime"></span></p>
+<p>Puntaje: <span id="finalScore"></span></p>
+<button onclick="location.reload()">Jugar otra vez</button>
+</div>
+
+<script>
+
+const words=["ALIANZAS","ALINEACION","ARMAMENTISMO","ASAMBLEA","AUTONOMIA","BLOQUEO","CAPITALISMO","CARRERA",
+"CARTOGRAFIA","COEXISTENCIA","COLABORACION","COLONIALISMO","COMPETENCIA","CONEXION","CONTENCION",
+"CONTINENTALISMO","DIPLOMACIA","DISTENCION","DISUASION","DOMINACION","DOMINIO","EQUILIBRADO",
+"EQUILIBRIO","ESPIONAJE","ESTADO","ESTRATEGIA","EUROPA","EXPANSION","FINANZAS","FRONTERA",
+"FRONTERIZO","GEOPOLITICA","GOBIERNO","GUERRA","HAUSHOFER","IMPERIALISMO","INCIDENCIA",
+"INDUSTRIA","INESTABILIDAD","INFLUJO","INNOVACION","INSTITUCION","INSULARIDAD","INTERCAMBIO",
+"LEGITIMIDAD","LIMITES","MACKINDER","MAHAN","NACION","NUCLEAR","OCCIDENTE","ORDEN","ORIENTE",
+"PERTENENCIA","PLANIFICACION","PODER","POLARIDAD","POSGUERRA","POTENCIA","POTENCIAS","PROGRESO",
+"PROPAGANDA","PROTECCION","RATZEL","RECUPERACION","RECURSOS","REORDEN","RESGUARDO","RIVALIDAD",
+"SATELITE","SISTEMA","SOBERANIA","SPYKMAN","TALASOCRACIA","TERRITORIAL","TERRITORIO","TRADICION",
+"TRATADO","UNION","WESTFALIA"];
+
+const colors=["#ef4444","#22c55e","#3b82f6","#eab308","#a855f7","#f97316"];
+
+const sndOk=new Audio("https://actions.google.com/sounds/v1/ui/soft_bell.ogg");
+sndOk.volume=0.07;
+
+const sndFail=new Audio("https://actions.google.com/sounds/v1/ui/click.ogg");
+sndFail.volume=0.05;
+
+const size=25;
+let grid=Array.from({length:size},()=>Array(size).fill(""));
+const dirs=[[0,1],[1,0],[1,1],[-1,1],[0,-1],[-1,0],[-1,-1],[1,-1]];
+let selected=[],found=new Set(),score=0,time=0;
+
+setInterval(()=>{time++;document.getElementById("time").textContent=time},1000);
+
+function place(w){
+ for(let t=0;t<500;t++){
+  let d=dirs[Math.floor(Math.random()*dirs.length)];
+  let r=Math.floor(Math.random()*size),c=Math.floor(Math.random()*size);
+  let ok=true;
+  for(let i=0;i<w.length;i++){
+   let nr=r+d[0]*i,nc=c+d[1]*i;
+   if(nr<0||nc<0||nr>=size||nc>=size||(grid[nr][nc]&&grid[nr][nc]!=w[i])){ok=false;break;}
+  }
+  if(ok){for(let i=0;i<w.length;i++){grid[r+d[0]*i][c+d[1]*i]=w[i]}return;}
+ }
+}
+words.forEach(place);
+
+for(let i=0;i<size;i++)for(let j=0;j<size;j++)
+ if(!grid[i][j])grid[i][j]=String.fromCharCode(65+Math.random()*26);
+
+const g=document.getElementById("grid");
+grid.forEach(row=>{
+ row.forEach(l=>{
+  let c=document.createElement("div");
+  c.className="cell";
+  c.textContent=l;
+
+  c.onmousedown=()=>{selected=[];clear();add(c)};
+  c.onmouseover=()=>{if(event.buttons)add(c)};
+  document.onmouseup=()=>check();
+
+  g.appendChild(c);
+ });
+});
+
+function add(c){
+ if(!selected.includes(c)){
+  selected.push(c);
+  c.classList.add("selected");
+ }
+}
+
+function clear(){
+ document.querySelectorAll(".cell").forEach(c=>c.classList.remove("selected"));
+}
+
+function check(){
+ let w=selected.map(c=>c.textContent).join("");
+ let r=w.split("").reverse().join("");
+ let ok=words.includes(w)?w:(words.includes(r)?r:null);
+
+ if(ok&&!found.has(ok)){
+  sndOk.play();
+  found.add(ok);
+  score+=10;
+  document.getElementById("score").textContent=score;
+
+  let color=colors[Math.floor(Math.random()*colors.length)];
+
+  selected.forEach(c=>{
+    c.style.background=color;
+    c.style.boxShadow="0 0 8px "+color;
+    c.style.transform="scale(1.1)";
+  });
+
+  let item=document.getElementById(ok);
+  item.classList.add("foundWord");
+
+  item.animate([
+    {transform:"scale(1.2)", opacity:1},
+    {transform:"scale(1)", opacity:0.6}
+  ], {duration:300});
+
+  celebrate();
+
+  if(found.size===words.length){
+    document.getElementById("finalTime").textContent=time+"s";
+    document.getElementById("finalScore").textContent=score;
+    document.getElementById("winScreen").style.display="flex";
+  }
+
+ }else{
+  sndFail.play();
+  clear();
+ }
+}
+
+const list=document.getElementById("wordsList");
+words.forEach(w=>{
+ let li=document.createElement("li");
+ li.textContent=w;
+ li.id=w;
+ list.appendChild(li);
+});
+
+function celebrate(){
+ let e=document.createElement("div");
+ e.className="cele";
+ e.textContent="✨";
+ e.style.left=Math.random()*80+"%";
+ e.style.top="60%";
+ document.body.appendChild(e);
+ setTimeout(()=>e.remove(),1000);
+}
+
+</script>
+
+</body>
+</html>
